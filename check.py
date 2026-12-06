@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urljoin
 from urllib.request import ProxyHandler, Request, build_opener
 
 
@@ -23,21 +23,23 @@ HTTP = build_opener(ProxyHandler({}))
 def running(store):
     with TemporaryDirectory() as directory:
         log_path = Path(directory) / "server.log"
+        port_path = Path(directory) / "server.port"
         with log_path.open("wb") as log:
             process = subprocess.Popen(
-                [*SERVER, "--store", str(store), "--port", "0"],
+                [*SERVER, "--store", str(store), "--port", "0", "--port-file", str(port_path)],
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
             try:
                 deadline = time.monotonic() + 10
                 while process.poll() is None and time.monotonic() < deadline:
-                    for line in log_path.read_text(encoding="utf-8").splitlines():
-                        if "http://127.0.0.1:" in line:
-                            yield line.split()[-1]
+                    if port_path.exists():
+                        port_line = port_path.read_text(encoding="ascii")
+                        if port_line.endswith("\n"):
+                            yield f"http://127.0.0.1:{int(port_line)}"
                             return
                     time.sleep(0.05)
-                raise RuntimeError("Server did not start:\n" + log_path.read_text(encoding="utf-8"))
+                status = process.poll()
             finally:
                 if process.poll() is None:
                     process.terminate()
@@ -47,6 +49,10 @@ def running(store):
                         process.kill()
                         process.wait(timeout=5)
 
+        reason = f"exit code {status}" if status is not None else "startup timed out after 10 seconds"
+        output = log_path.read_text(encoding="utf-8", errors="backslashreplace")
+        raise RuntimeError(f"Server did not start ({reason}).\n{output}")
+
 
 def request(base, path, *, payload=None, expected=200, origin=None):
     headers = {"Content-Type": "application/json"}
@@ -54,7 +60,7 @@ def request(base, path, *, payload=None, expected=200, origin=None):
         headers["Origin"] = origin
     body = None if payload is None else json.dumps(payload).encode()
     try:
-        response = HTTP.open(Request(base + path, data=body, headers=headers), timeout=10)
+        response = HTTP.open(Request(urljoin(base, path), data=body, headers=headers), timeout=10)
     except HTTPError as error:
         response = error
     with response:
@@ -82,6 +88,7 @@ def store_command(store, action, expect_success=True):
         capture_output=True,
         text=True,
         encoding="utf-8",
+        errors="backslashreplace",
         timeout=10,
     )
     assert (result.returncode == 0) == expect_success, (result.stdout, result.stderr)
@@ -155,7 +162,7 @@ def main():
             assert [loan["inventory"]["status"] for loan in after["loan_summary"]] == [
                 "ready", "out_of_spec", "out_of_spec"
             ]
-            with HTTP.open(base + "/api/brief?at=14:00&artwork=AD-01", timeout=10) as download:
+            with HTTP.open(urljoin(base, "/api/brief?at=14:00&artwork=AD-01"), timeout=10) as download:
                 assert download.headers["Content-Disposition"] == 'attachment; filename="mountcheck-AD-01-B02.txt"'
                 brief = download.read().decode("utf-8")
                 assert "B02 · West alcove" in brief and "Mount inspection MI-01" in brief
@@ -195,4 +202,6 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

@@ -3,8 +3,10 @@ import json
 import os
 import re
 import shutil
+import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
@@ -30,6 +32,13 @@ SUMMARY_FIELDS = ("id", "status", "kind", "mount_id", "observed", "threshold")
 def clock(minutes):
     hours, minutes = divmod(minutes, 60)
     return f"{hours:02d}:{minutes:02d}"
+
+
+class LoopbackHTTPServer(HTTPServer):
+    def server_bind(self):
+        # HTTPServer reverse-resolves the bound address, which can stall on macOS.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
 
 
 class DemoHandler(BaseHTTPRequestHandler):
@@ -197,6 +206,7 @@ def reset_store(connection):
 def main():
     parser = argparse.ArgumentParser(description="Run the local MountCheck demo.")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--init", action="store_true", help="Build a new single-file store from the seed.")
@@ -227,11 +237,14 @@ def main():
                 return
 
             require_demo(connection)
-            with HTTPServer(("127.0.0.1", args.port), DemoHandler) as server:
+            with LoopbackHTTPServer(("127.0.0.1", args.port), DemoHandler) as server:
                 server.connection = connection
                 server.artworks = rows(connection, ARTWORK_QUERY)
                 server.store_name = store.name
-                print(f"MountCheck → http://127.0.0.1:{server.server_port}", flush=True)
+                print(f"MountCheck listening at http://{server.server_name}:{server.server_port}", flush=True)
+                if args.port_file is not None:
+                    with args.port_file.open("x", encoding="ascii") as port_file:
+                        print(server.server_port, file=port_file)
                 try:
                     server.serve_forever()
                 except KeyboardInterrupt:
@@ -241,4 +254,6 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()
