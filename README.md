@@ -1,6 +1,8 @@
 # MountCheck
 
-A museum installation desk for finding a replacement display case when a loan's original case closes. At 14:00, inventory picks B02, four meters away. Relate recommends B04 because B02's installed mount lacks the loan-specific approval. The graph also finds a way to make B02 work. Record the transfer of approved mount M01 from B01 to B02 and rerun the same 14:00 assessment. B02 becomes the recommendation, and the move survives a server restart.
+[![MountCheck checks](https://github.com/coo001/mountcheck/actions/workflows/check.yml/badge.svg)](https://github.com/coo001/mountcheck/actions/workflows/check.yml)
+
+When a museum loan's display case closes, the nearest replacement can fail the loan conditions. At 14:00, Relate ranks three ways to move an approved cradle. Recording the closest available move changes the recommendation from **16 m to 4 m**. After installing the dependency, run `python server.py` to try it.
 
 ## Run the demo
 
@@ -18,7 +20,7 @@ Open **http://127.0.0.1:8765**. Keep the terminal open while using the app and p
 
 ## Reproduce the recommendation
 
-1. Open **Astral Dial** at **14:00**. The three-loan summary shows why inventory's B02 pick fails each loan. Follow B02 → M02 to the missing approval. In **Refit discovery path**, follow B01 → M01 → the loan requirement (MI-01). The dashed `ACCEPTS_MOUNT` edge shows where the approved cradle can go (FC-02).
+1. Open **Astral Dial** at **14:00**. The three-loan summary shows why inventory's B02 pick fails each loan. The red dashed **approval missing** line marks the absence of a `VERIFIED_FOR` relationship. In **Refit discovery path**, follow B01 → M01 → the loan requirement (MI-01). The blue dashed `ACCEPTS_MOUNT` edge represents a compatibility record (FC-02). **Compatible moves** shows M01 → B02 (4 m), M12 → B06 (22 m), and M01 → B07 (25 m, reserved).
 2. Under **Compatible refit**, click **Record M01 → B02** once. The demo simulates a completed physical refit. The recommendation card shows B04 at **16 m** before the refit and B02 with **M01** at **4 m** after it, for the same **14:00** start.
 3. Stop and restart the server with the same command, then reload the page. The before-and-after comparison and saved refit ID persist. **Open install brief** previews the result with its loan and inspection references and offers a text download.
 4. Switch to **Harbor Seal** at **14:00**. Under **Next action**, select **Check 16:00** to assess the first eligible opening. Relate recommends B10.
@@ -39,7 +41,7 @@ Open **http://127.0.0.1:8765**. Keep the terminal open while using the app and p
 .venv/bin/python check.py
 ```
 
-The check starts and stops local server processes on temporary stores. It checks the three-loan summary, Harbor Seal's earliest opening, the booking boundary, invalid and duplicate refits, the 14:00 recommendation change, persistence across restart, reset, and recreation from Cypher. Expect `MountCheck OK` and a zero exit status. Your demo session can stay open during this check.
+The check starts and stops local server processes on temporary stores. It checks the three-loan summary, refit ranking and booking boundaries, Harbor Seal's earliest opening, invalid and duplicate refits, the 14:00 recommendation change, persistence across restart, reset, and recreation from Cypher. Expect `MountCheck OK` and a zero exit status. GitHub Actions runs the same check on Ubuntu, macOS, and Windows with Python 3.11, 3.12, and 3.13. Your demo session can stay open during this check.
 
 ## Inspect the store with Relate
 
@@ -80,7 +82,7 @@ Stop the running server before resetting. Reset restores the fictional dataset a
 .venv/bin/python server.py
 ```
 
-First launch copies the included [single-file Relate store](data/mountcheck.rl) to `data/session.rl`, which holds changes between runs. The bundled copy stays available for a clean run. To build and run a separate store from [seed.cypher](data/seed.cypher):
+First launch copies the included [single-file Relate store](data/mountcheck.rl) to `data/session.rl`, which holds changes between runs. An existing session keeps its original data. Use a separate store for the latest sample data if you want to keep your saved refits. To build and run a separate store from [seed.cypher](data/seed.cypher):
 
 ```sh
 .venv/bin/python server.py --init --store data/rebuilt.rl
@@ -90,11 +92,11 @@ First launch copies the included [single-file Relate store](data/mountcheck.rl) 
 ## What Relate does
 
 - **Trace evidence.** Cypher connects the artwork's loan and requirement to the mount actually fitted to a case, or to that case's light or security survey. Relate also retrieves overlapping reservations. Python labels the results and ranks eligible cases by distance.
-- **Find a refit.** The query starts at mounts verified for the loan's requirement, traverses their current case, and follows recorded compatibility into possible destinations. The app checks the destination's availability for the one-hour installation.
+- **Find and rank refits.** Cypher follows approvals to portable mounts fitted in closed cases, then follows compatibility records to open destinations. It checks whether a booking overlaps the one-hour window and ranks available moves first, then by distance from staging. The app offers moves to destinations whose current mount has no approval for the selected loan.
 - **Save and re-query.** One transaction removes the source and displaced mount connections, creates the new `FITTED_WITH` connection, and records a refit linked to the artwork, mount, source, and destination. The loan-specific verification stays attached to M01. **Executed Cypher** shows the statements and parameters in use.
 
 The three fictional loans share 12 tabletop cases. Distances are from the demo staging point. The app models recorded conditions for a single day and the installation window is half-open. A booking that ends at 15:00 permits a 15:00 start. Gallery staff confirm physical moves and lender approval on site.
 
 Unapproved display can cost the borrower the loan and incur preparation and return costs. The in-app loan sheets, security grades and measurements are fictional. [National Gallery loan conditions, including Costs and Cancellation or Early Termination](https://www.nationalgallery.org.uk/about-us/partnering-with-the-national-gallery/borrowing-from-the-national-gallery-loan-conditions-uk)
 
-MountCheck uses Relate by Neo4j via its Python bindings, Python's standard library, and plain HTML, CSS, JavaScript, and SVG. OpenAI Codex (GPT) assisted with planning, implementation, tests, and drafts. Anthropic Claude reviewed the initial plan. The running app uses no AI model or AI service. [MIT license](LICENSE)
+MountCheck uses Relate by Neo4j via its Python bindings, Python's standard library, and plain HTML, CSS, JavaScript, and SVG. GitHub Actions runs the repository checks. Playwright and Chromium verified the UI and captured the demo, and FFmpeg composited its English captions. OpenAI Codex (GPT) assisted with planning, implementation, tests, writing, and demo production. Anthropic Claude independently reviewed the plan and builds. The running app uses no AI model or AI service. [MIT license](LICENSE)

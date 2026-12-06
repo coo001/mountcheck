@@ -71,6 +71,11 @@ def case(data, case_id):
     return next(item for item in data["cases"] if item["id"] == case_id)
 
 
+def refit_candidates(data):
+    return [(item["source"], item["mount"], item["destination"], item["distance"], item["available"])
+            for item in data["refit_candidates"]]
+
+
 def store_command(store, action, expect_success=True):
     result = subprocess.run(
         [*SERVER, "--store", str(store), action],
@@ -121,8 +126,15 @@ def main():
             assert opening["relate_pick"] == "B10" and opening["next_opening"] is None
 
             assert [(refit["source"], refit["destination"], refit["mount"]) for refit in before["refits"]] == [
-                ("B01", "B02", "M01")
+                ("B01", "B02", "M01"), ("B12", "B06", "M12")
             ]
+            assert refit_candidates(before) == [
+                ("B01", "M01", "B02", 4, True),
+                ("B12", "M12", "B06", 22, True),
+                ("B01", "M01", "B07", 25, False),
+            ]
+            assert refit_candidates(assessment(base, "15:59"))[-1][-1] is False
+            assert refit_candidates(assessment(base, "16:00"))[-1][-1] is True
             request(base, "/api/assessment?at=14:00&at=15:00", expected=400)
             request(base, "/api/assessment?at=23:01", expected=400)
             request(base, "/api/assessment?artwork=unknown", expected=400)
@@ -137,6 +149,7 @@ def main():
             assert after["relate_pick"] == "B02" and after["start"] == before["start"]
             assert case(after, "B02")["mount_id"] == "M01" and case(after, "B02")["evidence"] == "Mount inspection MI-01"
             assert case(after, "B01")["mount_id"] is None
+            assert refit_candidates(after) == [("B12", "M12", "B06", 22, True)]
             assert receipt["removed"] == "M02" and after["queries"][0]["label"] == "Commit the refit"
             assert (receipt["previous_pick"], receipt["previous_distance"]) == ("B04", 16)
             assert [loan["inventory"]["status"] for loan in after["loan_summary"]] == [
@@ -161,6 +174,7 @@ def main():
         with running(store) as base:
             reset = assessment(base)
             assert reset["receipt"] is None and reset["relate_pick"] == "B04"
+            assert refit_candidates(reset) == refit_candidates(before)
             assert case(reset, "B01")["mount_id"] == "M01" and case(reset, "B02")["mount_id"] == "M02"
             alternate = request(base, "/api/refit", payload={**move, "at": "16:00", "destination": "B07"})
             assert alternate["receipt"]["removed"] is None and case(alternate, "B07")["status"] == "ready"
@@ -171,9 +185,13 @@ def main():
         with running(rebuilt) as base:
             data = assessment(base)
             assert data["relate_pick"] == "B04" and data["receipt"] is None
+            assert refit_candidates(data) == refit_candidates(before)
+            farther = request(base, "/api/refit", payload={**move, "source": "B12", "destination": "B06", "mount": "M12"})
+            assert case(farther, "B06")["status"] == "ready" and case(farther, "B06")["mount_id"] == "M12"
+            assert farther["relate_pick"] == "B04"
 
     assert BUNDLE.read_bytes() == bundle_before
-    print("MountCheck OK · 3 artworks × 12 cases · B04 at 14:00 / B03 at 15:00 · refit → B02 · restart and reset verified")
+    print("MountCheck OK: 3 artworks, 12 cases, 3 ranked refits, B04 to B02 at 14:00, restart and reset verified")
 
 
 if __name__ == "__main__":

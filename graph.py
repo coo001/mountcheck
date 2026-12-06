@@ -38,10 +38,12 @@ REFIT_QUERY = """MATCH (:Artwork {id: $artwork})-[:ON_LOAN_UNDER]->(:Loan)
 MATCH (m:Mount {portable: true})-[approval:VERIFIED_FOR]->(req)
 MATCH (src:DisplayCase {closed: true})-[:FITTED_WITH]->(m)
 MATCH (dst:DisplayCase {closed: false})-[fit:ACCEPTS_MOUNT]->(m)
+OPTIONAL MATCH (dst)-[:HAS_BOOKING]->(booking:Booking)
+WHERE booking.begins < $end AND $start < booking.ends
 RETURN src.id AS source, dst.id AS destination, m.id AS mount,
        approval.evidence AS approval, fit.evidence AS compatibility,
-       fit.finding AS finding
-ORDER BY dst.distance, dst.id, m.id"""
+       fit.finding AS finding, dst.distance AS distance, count(booking) = 0 AS available
+ORDER BY available DESC, distance, destination, mount"""
 
 MOVE_QUERY = """MATCH (art:Artwork {id: $artwork})
 MATCH (src:DisplayCase {id: $source})-[old_source:FITTED_WITH]->(m:Mount {id: $mount})
@@ -101,11 +103,13 @@ def assess(connection, start, artwork="AD-01"):
         else:
             case["status"] = "ready"
 
-    eligible_destinations = {case["id"] for case in candidates if case["status"] == "unverified"}
-    options = [
-        option for option in rows(connection, REFIT_QUERY, artwork_parameters)
-        if option["destination"] in eligible_destinations
+    refit_parameters = {**artwork_parameters, **booking_parameters}
+    refit_destinations = {case["id"] for case in candidates if not case["closed"] and not case["evidence"]}
+    refit_candidates = [
+        option for option in rows(connection, REFIT_QUERY, refit_parameters)
+        if option["destination"] in refit_destinations
     ]
+    options = [option for option in refit_candidates if option["available"]]
     receipts = rows(connection, RECEIPT_QUERY, artwork_parameters)
     inventory_pick = next((case["id"] for case in candidates
                            if not case["closed"] and not case["bookings"]), None)
@@ -120,11 +124,13 @@ def assess(connection, start, artwork="AD-01"):
         "inventory_pick": inventory_pick,
         "relate_pick": relate_pick,
         "refits": options,
+        "refit_candidates": refit_candidates,
         "receipt": receipts[0] if receipts else None,
         "queries": [
             {"label": "Loan and case evidence", "cypher": FIT_QUERY, "parameters": artwork_parameters},
             {"label": "Overlapping bookings", "cypher": BOOKING_QUERY, "parameters": booking_parameters},
-            {"label": "Search for a compatible refit", "cypher": REFIT_QUERY, "parameters": artwork_parameters},
+            {"label": "Rank compatible refits by availability and distance", "cypher": REFIT_QUERY,
+             "parameters": refit_parameters},
             {"label": "Read the latest saved refit", "cypher": RECEIPT_QUERY, "parameters": artwork_parameters},
         ],
         "version": relate.__version__,

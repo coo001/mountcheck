@@ -195,6 +195,21 @@ function showCase(candidate) {
   byId("sources").replaceChildren(...documents);
 
   currentRefit = assessment.refits.find((option) => option.destination === candidate.id);
+  const optionsPanel = byId("refit-options");
+  const options = assessment.refit_candidates;
+  optionsPanel.hidden = !options.some((option) => option.destination === candidate.id);
+  if (!optionsPanel.hidden) {
+    byId("refit-list").replaceChildren(...options.map((option) => {
+      const booking = assessment.cases.find((item) => item.id === option.destination).bookings[0];
+      let reason = "Available · farther from staging";
+      if (booking) reason = "Reserved · " + bookingLabel(booking);
+      else if (option === options[0]) reason = "Closest available move";
+      const item = element("li", "", booking ? "reserved" : "");
+      item.append(element("strong", option.mount + " → " + option.destination + " · " + option.distance + " m"),
+        element("span", reason));
+      return item;
+    }));
+  }
   byId("refit").hidden = !currentRefit;
   if (currentRefit) {
     graph.append(element("h3", "Refit discovery path", "discovery-heading"), discoveryGraph(candidate, currentRefit));

@@ -184,6 +184,12 @@ h1 {
   font-size: .77rem; color: var(--green); padding: 6px 12px 2px;
   border-top: 1px solid #e4e1d5;
 }
+.refit-options { margin-top: 10px; }
+.refit-options h3 { font-size: .87rem; }
+.refit-options ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.refit-options li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 3px 0; font-size: .77rem; }
+.refit-options li strong { min-width: 130px; }
+.refit-options li.reserved span { color: #81521d; }
 .refit, .receipt {
   background: #e7eee4; border: 1px solid #a6bfae; border-radius: 5px;
   padding: 9px 11px; margin: 8px 0;
