@@ -6,7 +6,7 @@ When a museum loan's display case closes, the nearest replacement can fail the l
 
 ## Run the demo
 
-Use Python 3.11 or newer. In a checkout where the application lives under `app/`, start in that directory with `cd app`. All commands below run from the directory containing this README.
+Use Python 3.11 or newer. Run the commands below from the repository root, where `server.py` and `requirements.txt` live.
 
 ```sh
 python -m venv .venv
@@ -20,8 +20,8 @@ Open **http://127.0.0.1:8765**. Keep the terminal open while using the app and p
 
 ## Reproduce the recommendation
 
-1. Open **Astral Dial** at **14:00**. The three-loan summary shows why inventory's B02 pick fails each loan. The red dashed **approval missing** line marks the absence of a `VERIFIED_FOR` relationship. In **Refit discovery path**, follow B01 → M01 → the loan requirement (MI-01). The blue dashed `ACCEPTS_MOUNT` edge represents a compatibility record (FC-02). **Compatible moves** shows M01 → B02 (4 m), M12 → B06 (22 m), and M01 → B07 (25 m, reserved).
-2. Under **Compatible refit**, click **Record M01 → B02** once. The demo simulates a completed physical refit. The recommendation card shows B04 at **16 m** before the refit and B02 with **M01** at **4 m** after it, for the same **14:00** start.
+1. Open **Astral Dial** at **14:00**. The three-loan summary identifies the assessment time and why inventory's B02 pick fails each loan. The red dashed **approval missing** line marks the absence of a `VERIFIED_FOR` relationship. In **Refit discovery path**, follow B01 → M01 → the loan requirement (MI-01). The blue dashed `ACCEPTS_MOUNT` edge represents a compatibility record (FC-02). In **Compatible moves**, select M12 → B06 (22 m) to open its recording controls or M01 → B07 (25 m) to inspect the reservation.
+2. Select **M01 → B02 · 4 m** in **Compatible moves**, then click **Record M01 → B02** once. The demo simulates a completed physical refit. The recommendation card shows B04 at **16 m** before the refit and B02 with **M01** at **4 m** after it, for the same **14:00** start.
 3. Stop and restart the server with the same command, then reload the page. The before-and-after comparison and saved refit ID persist. **Open install brief** previews the result with its loan and inspection references and offers a text download.
 4. Switch to **Harbor Seal** at **14:00**. Under **Next action**, select **Check 16:00** to assess the first eligible opening. Relate recommends B10.
 
@@ -41,7 +41,9 @@ Open **http://127.0.0.1:8765**. Keep the terminal open while using the app and p
 .venv/bin/python check.py
 ```
 
-The check starts and stops local server processes on temporary stores. It checks the three-loan summary, refit ranking and booking boundaries, Harbor Seal's earliest opening, invalid and duplicate refits, the 14:00 recommendation change, persistence across restart, reset, and recreation from Cypher. Expect `MountCheck OK` and a zero exit status. GitHub Actions runs the same check on Ubuntu, macOS, and Windows with Python 3.11, 3.12, and 3.13. Your demo session can stay open during this check.
+The check starts and stops local server processes on temporary stores. It checks the three-loan summary, refit ranking and booking boundaries, Harbor Seal's earliest opening, invalid and duplicate refits, the 14:00 recommendation change, persistence across restart, reset, and recreation from Cypher. Expect `MountCheck OK` and a zero exit status. Your demo session can stay open during this check.
+
+GitHub Actions runs `check.py` on Ubuntu, macOS and Windows with Python 3.11, 3.12 and 3.13 (3 OS × 3 Python versions). The badge above shows the workflow status.
 
 ## Inspect the store with Relate
 

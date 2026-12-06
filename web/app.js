@@ -173,7 +173,7 @@ function evidenceText(candidate) {
   return reading(candidate) + " recorded. Required: " + candidate.requirement + ".";
 }
 
-function showCase(candidate) {
+function showCase(candidate, option) {
   selectedCase = candidate.id;
   for (const button of caseList.querySelectorAll("button")) {
     button.setAttribute("aria-pressed", String(button.dataset.case === candidate.id));
@@ -194,19 +194,30 @@ function showCase(candidate) {
   }
   byId("sources").replaceChildren(...documents);
 
-  currentRefit = assessment.refits.find((option) => option.destination === candidate.id);
+  const selectedOption = option ?? assessment.refit_candidates.find((move) => move.destination === candidate.id);
+  currentRefit = selectedOption?.available ? selectedOption : undefined;
   const optionsPanel = byId("refit-options");
   const options = assessment.refit_candidates;
-  optionsPanel.hidden = !options.some((option) => option.destination === candidate.id);
+  optionsPanel.hidden = !selectedOption;
   if (!optionsPanel.hidden) {
-    byId("refit-list").replaceChildren(...options.map((option) => {
-      const booking = assessment.cases.find((item) => item.id === option.destination).bookings[0];
+    byId("refit-list").replaceChildren(...options.map((move) => {
+      const destination = assessment.cases.find((item) => item.id === move.destination);
+      const booking = destination.bookings[0];
       let reason = "Available · farther from staging";
       if (booking) reason = "Reserved · " + bookingLabel(booking);
-      else if (option === options[0]) reason = "Closest available move";
+      else if (move === options[0]) reason = "Closest available move";
       const item = element("li", "", booking ? "reserved" : "");
-      item.append(element("strong", option.mount + " → " + option.destination + " · " + option.distance + " m"),
+      const button = element("button", "", "refit-option");
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(move === selectedOption));
+      button.append(element("strong", move.mount + " → " + move.destination + " · " + move.distance + " m"),
         element("span", reason));
+      button.addEventListener("click", () => {
+        showCase(destination, move);
+        if (move.available && !refitButton.disabled) refitButton.focus();
+        else byId("refit-list").querySelector('[aria-pressed="true"]').focus();
+      });
+      item.append(button);
       return item;
     }));
   }
@@ -253,7 +264,8 @@ function showLoanSummary() {
     : "Relate rules out " + rejected + "/" + loans.length + " inventory picks.";
   const reasons = loans.map(({ artwork, inventory }) => artwork + " " + inventoryReason(inventory));
   const summary = byId("loan-summary");
-  summary.replaceChildren(element("strong", lead), document.createTextNode(" " + reasons.join(" · ")));
+  summary.replaceChildren(element("strong", "At " + clock(assessment.start) + " · " + lead),
+    document.createTextNode(" " + reasons.join(" · ")));
   summary.hidden = false;
 }
 

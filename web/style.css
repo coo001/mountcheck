@@ -187,8 +187,14 @@ h1 {
 .refit-options { margin-top: 10px; }
 .refit-options h3 { font-size: .87rem; }
 .refit-options ul { list-style: none; padding: 0; margin: 4px 0 0; }
-.refit-options li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 3px 0; font-size: .77rem; }
-.refit-options li strong { min-width: 130px; }
+.refit-options li + li { margin-top: 3px; }
+.refit-option {
+  display: flex; flex-wrap: wrap; gap: 2px 12px; width: 100%;
+  text-align: left; padding: 3px 7px; font-size: .77rem;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--white); color: var(--ink);
+}
+.refit-option:hover, .refit-option[aria-pressed="true"] { border-color: var(--green); background: var(--light-green); }
+.refit-option strong { min-width: 130px; }
 .refit-options li.reserved span { color: #81521d; }
 .refit, .receipt {
   background: #e7eee4; border: 1px solid #a6bfae; border-radius: 5px;
