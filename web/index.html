@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MountCheck · Exhibition install desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>MountCheck</div>
+      <div class="engine"><strong>Relate by Neo4j</strong><span>Embedded database</span></div>
+    </div>
+  </header>
+  <main>
+    <section class="brief" aria-labelledby="work-title">
+      <div>
+        <p class="record" id="dataset">Fictional demo data</p>
+        <h1 id="work-title">Exhibition install desk</h1>
+        <p class="intro" id="context"></p>
+      </div>
+      <form class="controls" id="assessment-form">
+        <div class="artwork-control">
+          <label for="artwork">Loan artwork</label>
+          <select id="artwork" disabled><option value="AD-01">Astral Dial</option></select>
+        </div>
+        <div>
+          <label for="install-time">Installation start</label>
+          <div class="time-input">
+            <input id="install-time" type="text" value="14:00" maxlength="5"
+                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" aria-describedby="time-hint" required>
+            <button type="submit">Check</button>
+          </div>
+          <span class="time-hint" id="time-hint">24-hour time, HH:MM</span>
+        </div>
+        <div class="presets" aria-label="Demo times">
+          <button type="button" data-time="14:00" aria-pressed="true">14:00</button>
+          <button type="button" data-time="15:00" aria-pressed="false">15:00</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="risk">
+      <p>An unapproved display can cost the loan and leave the borrower paying for an early return.</p>
+      <a href="https://www.nationalgallery.org.uk/about-us/partnering-with-the-national-gallery/borrowing-from-the-national-gallery-loan-conditions-uk"
+         target="_blank" rel="noreferrer">National Gallery loan conditions ↗</a>
+    </aside>
+    <p id="notice" role="status">Opening the Relate store…</p>
+    <p class="loan-summary" id="loan-summary" hidden></p>
+
+    <section class="comparison" aria-label="Case recommendations" hidden>
+      <article class="pick inventory">
+        <h2>Inventory rule</h2>
+        <p class="pick-name" id="inventory-pick"></p>
+        <p id="inventory-detail"></p>
+      </article>
+      <article class="pick recommendation">
+        <div>
+          <h2>Relate recommendation</h2>
+          <p class="pick-name" id="relate-pick"></p>
+          <p id="relate-detail"></p>
+          <p class="refit-comparison" id="refit-comparison" hidden></p>
+        </div>
+        <button type="button" id="open-brief" hidden>Open install brief</button>
+      </article>
+    </section>
+
+    <aside class="next-action" id="next-action" hidden>
+      <p><strong>Next action</strong> <span id="next-action-text"></span></p>
+      <button type="button" id="check-opening" hidden></button>
+    </aside>
+
+    <div class="workbench" hidden>
+      <section class="cases" aria-labelledby="candidate-title">
+        <div class="section-heading">
+          <h2 id="candidate-title">Display cases</h2>
+          <span id="case-count"></span>
+        </div>
+        <div class="case-list" id="case-list"></div>
+      </section>
+
+      <section class="proof" aria-labelledby="proof-title">
+        <div class="proof-head">
+          <div>
+            <h2 id="proof-title">Relationship evidence</h2>
+            <p id="proof-case"></p>
+          </div>
+          <p id="case-status"></p>
+        </div>
+        <div class="graph" id="graph"></div>
+        <aside class="refit" id="refit" hidden>
+          <div>
+            <h3 id="refit-title"></h3>
+            <p id="refit-detail"></p>
+            <p id="refit-confirm"></p>
+          </div>
+          <button type="button" id="record-refit"></button>
+        </aside>
+        <aside class="receipt" id="receipt" hidden>
+          <h3 id="receipt-title"></h3>
+          <p id="receipt-detail"></p>
+        </aside>
+        <div class="sources" id="sources"></div>
+        <details>
+          <summary>Executed Cypher <span id="store"></span></summary>
+          <pre id="cypher"></pre>
+        </details>
+      </section>
+    </div>
+  </main>
+  <footer>Exhibition, loan and inspection records are fictional.</footer>
+  <dialog id="brief-dialog" aria-labelledby="brief-title">
+    <div class="dialog-heading">
+      <h2 id="brief-title">Installation brief</h2>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </div>
+    <pre id="brief-content" aria-live="polite"></pre>
+    <a id="brief-download" hidden>Download .txt</a>
+  </dialog>
+</body>
+</html>
