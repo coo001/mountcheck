@@ -182,22 +182,28 @@ function showCase(candidate, option) {
   const status = byId("case-status");
   status.className = "status " + candidate.status;
   status.textContent = labels[candidate.status];
+  const options = assessment.refit_candidates;
+  const selectedOption = option ?? options.find((move) => move.destination === candidate.id);
+  currentRefit = selectedOption?.available ? selectedOption : undefined;
+  const blockedRefit = selectedOption && !selectedOption.available;
   const graph = byId("graph");
-  graph.replaceChildren(graphFor(candidate));
-  const documents = [
-    documentCard(candidate.source, candidate.clause),
-    documentCard(candidate.evidence ?? "Evidence missing", evidenceText(candidate)),
-  ];
+  graph.replaceChildren();
+  if (!blockedRefit) graph.append(graphFor(candidate));
+  if (selectedOption) {
+    graph.append(element("h3", "Refit discovery path", "discovery-heading"), discoveryGraph(candidate, selectedOption));
+  }
+  const documents = [documentCard(candidate.source, candidate.clause)];
+  if (!blockedRefit) {
+    documents.push(documentCard(candidate.evidence ?? "Evidence missing", evidenceText(candidate)));
+  }
   if (candidate.closed) documents.push(documentCard("Case closure", "This case is closed for installation."));
   for (const booking of candidate.bookings) {
-    documents.push(documentCard("Overlapping reservation", bookingLabel(booking)));
+    if (blockedRefit) graph.append(documentCard("Refit blocked by reservation", bookingLabel(booking)));
+    else documents.push(documentCard("Overlapping reservation", bookingLabel(booking)));
   }
   byId("sources").replaceChildren(...documents);
 
-  const selectedOption = option ?? assessment.refit_candidates.find((move) => move.destination === candidate.id);
-  currentRefit = selectedOption?.available ? selectedOption : undefined;
   const optionsPanel = byId("refit-options");
-  const options = assessment.refit_candidates;
   optionsPanel.hidden = !selectedOption;
   if (!optionsPanel.hidden) {
     byId("refit-list").replaceChildren(...options.map((move) => {
@@ -223,7 +229,6 @@ function showCase(candidate, option) {
   }
   byId("refit").hidden = !currentRefit;
   if (currentRefit) {
-    graph.append(element("h3", "Refit discovery path", "discovery-heading"), discoveryGraph(candidate, currentRefit));
     byId("refit-title").textContent = "Compatible refit · " + currentRefit.mount + " from " + currentRefit.source;
     byId("refit-detail").textContent = currentRefit.finding;
     byId("refit-confirm").textContent = candidate.mount_id
